@@ -61,3 +61,6 @@
 [submodule "tools/cogcn/cogcn"]
 	path = tools/cogcn/cogcn
 	url = git@github.com:utkd/cogcn.git
+[submodule "tools/rldec/decomp-rldec"]
+	path = tools/rldec/decomp-rldec
+	url = git@github.com:khaledsellami/decomp-rldec.git
