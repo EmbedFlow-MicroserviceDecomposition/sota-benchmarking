@@ -126,9 +126,10 @@ graph TD
 * **[CARGO](https://github.com/vikramnitin9/tackle-data-gravity-insights)** (ASE 2022) - `tools/cargo/`
 * **AE-K** baseline (autoencoder + KMeans) - `tools/ae-k/`
 * **VAE-C** (variational autoencoder + fuzzy c-means) - `tools/vae-c/`
+* **RLDec** (Sellami & Saied, EMSE 2025; [khaledsellami/decomp-rldec](https://github.com/khaledsellami/decomp-rldec)) - `tools/rldec/`
 
-The last six moved here from the retired `fyp-benchmarking` repository, which this repository supersedes. Each tool's README
-says what it needs and which datasets are N/A for it.
+CHGNN, CoGCN, FoSCI, CARGO, AE-K and VAE-C moved here from the retired `fyp-benchmarking` repository, which this repository supersedes;
+RLDec follows the authors' own code. Each tool's README says what it needs and which datasets are N/A for it.
 
 #### Tool x dataset applicability
 
@@ -139,6 +140,13 @@ says what it needs and which datasets are N/A for it.
 | daytrader, plants | authors' bundled inputs | yes | yes | N/A with the current trace (1 functional atom) | committed Doop facts |
 | javafx-pos | N/A (no web entrypoints) | yes | N/A | no trace yet | committed Doop facts |
 | genapp (COBOL) | N/A | N/A | N/A | N/A | N/A |
+
+| Dataset | RLDec |
+| :--- | :--- |
+| every Java dataset | yes (needs at least 2 classes) |
+| genapp (COBOL) | N/A |
+
+RLDec trains a DQN (`--runner uv|docker|local`; a GPU is used when available). Its README has the details.
 
 A dataset can declare that a tool family cannot analyse it: `datasets/<name>/bytecode_analysis.json` (`{"supported": false, "reason": "..."}`) makes CARGO's cell N/A, whatever facts exist. An N/A cell is still written: `output.json` is `{"error": "...", "tool": "..."}` and the metrics refuse to score it.
 
@@ -283,7 +291,7 @@ cells (or they are copied over from another machine).
 any cell whose every run failed for a real reason such as a missing input or Docker being down, and runs the cells one after another. `report` only reads files, so it can run while `run` is still going; it also shows the older
 single-run cells (Triplet-Guided CHGNN, MAGNET, Mono2Micro) if they have outputs. `N/A` marks a cell that does not apply to a tool,
 `FAIL` a cell where every run failed. The paper profile uses: CHGNN 10 runs, CoGCN 5, AE-K 3, VAE-C 3 (5 on bear-board, pharmacy,
-autocare), FoSCI 5 (1 on Roller), CARGO 1 invocation (its 30-entry K x seed grid runs inside).
+autocare), FoSCI 5 (1 on Roller), CARGO 1 invocation (its 30-entry K x seed grid runs inside), RLDec 5 (`quick` trains for only `--iterations 2`).
 
 ## Tests
 
