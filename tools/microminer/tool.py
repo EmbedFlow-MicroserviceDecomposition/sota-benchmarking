@@ -55,6 +55,8 @@ def main(argv=None):
                         help="Phase 1 embedding backend (default: codebert, falls back to tfidf if unavailable when omitted)")
     parser.add_argument("--word2vec", choices=["google-news", "corpus"], default=None,
                         help="Phase 3 Word2Vec backend (default: google-news, falls back to corpus if unavailable when omitted)")
+    parser.add_argument("--lemmatizer", choices=["wordnet", "suffix"], default=None,
+                        help="Phase 3 lemmatizer (default: wordnet, falls back to suffix rules if unavailable when omitted)")
     parser.add_argument("--soft-threshold", type=float, default=0.09,
                         help="FCM soft membership threshold recorded in run_info.json (default: 0.09)")
     args = parser.parse_args(argv)
@@ -81,6 +83,7 @@ def main(argv=None):
             embedder=args.embedder,
             word2vec=args.word2vec,
             soft_threshold=args.soft_threshold,
+            lemmatizer=args.lemmatizer,
         )
     except Exception as exc:
         msg = str(exc)

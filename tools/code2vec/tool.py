@@ -152,7 +152,9 @@ def main(argv=None):
     with open(dataset_json, encoding="utf-8") as f:
         dataset = json.load(f)
 
-    classes = sorted(set(dataset.get("classes", ())) | {m.rsplit(".", 1)[0] for m in dataset.get("methods", {})})
+    classes = set(dataset.get("classes", ())) | {m.rsplit(".", 1)[0] for m in dataset.get("methods", {})}
+    classes |= {e[end] for e in dataset.get("edges", []) for end in ("src", "dst") if e.get(end)}
+    classes = sorted(classes)
     if not classes:
         return write_error(out_path, f"dataset '{name}' has no Java classes in dataset.json: cell is N/A")
 

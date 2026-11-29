@@ -40,6 +40,8 @@ uv run tool.py \
 
 - `--embedder`: Defaults to `codebert`. If omitted and `torch`/`transformers` or `.java` sources on disk are unavailable, falls back to `tfidf` and records `embedder_fallback_reason` in `run_info.json`. Explicitly passing `--embedder codebert` fails loudly (`exit 1`) if sources or `torch`/`transformers` are missing.
 - `--word2vec`: Defaults to `google-news`. If omitted and `gensim` or the 1.6 GB model is unavailable, falls back to `corpus` and records `word2vec_fallback_reason`. Pass `--word2vec corpus` for fast offline sweeps.
+- `--lemmatizer`: `wordnet` or `suffix`. If omitted, WordNet is used when available, else the suffix rules; `run_info.json` records which one ran (`lemmatizer`). Explicit `wordnet` fails if the corpus is unavailable.
+- `scripts/benchmark.py` passes `--embedder codebert --word2vec google-news --lemmatizer wordnet`, so a benchmark run fails instead of silently averaging different backends.
 - `--k`: Optional cluster-count override; default `None` uses MicroMiner's automatic `K = len(indexApplication)`.
 - `--soft-threshold`: Threshold (default `0.09`, matching `val * 100 > 9` in `microMiner.ipynb:771`) recorded under `above_threshold_009` in `run_info.json`, while `output.json` stays a conflict-free hard partition (`argmax` membership).
 
@@ -51,6 +53,8 @@ uv run tool.py \
 
 ## Notebook Deviations & Fixes
 
+- **Phase 1 training labels are heuristic**: the notebooks train the SVM on labels read from data files (and list JavaFX-POS classes by hand). Those labels exist only for the authors' systems, so for every other class `derive_seed_label` assigns the label from class-name tokens and package segments, defaulting to `entity`. The SVM therefore learns this heuristic, and the number of `application` services (hence `K`) depends on it.
+- **Stopword filtering ignores case**: the notebook tests `w not in stopW` before splitting; this implementation also drops a word whose lowercase form is a stopword (e.g. `String`).
 - **All services kept in `nodeList`**: Isolated services with zero inter-service edges are retained in `nodeList` (whereas `microMiner.ipynb:639` built `nodeList` from `GServices.nodes` only) so every class receives an assignment (100% coverage).
 - **Removed hardcoded `resultedMS.pop(10)`** (`microMiner.ipynb:776`).
 - **Fixed `train_test_split` index alignment**: Moving a `"utility"` sample into `train_idx` preserves 1-to-1 class coverage without dropping the tail test element (`classificationML-Compiere.ipynb:74-79`).

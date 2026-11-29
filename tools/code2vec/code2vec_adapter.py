@@ -8,6 +8,7 @@ Implements the canonical Al-Debagy & Martinek (2021) representation pipeline:
    subtoken lookup in `WORDS_VOCAB` projected with `tanh([w, 0, w] @ TRANSFORM)`.
 """
 
+import hashlib
 import os
 from pathlib import Path
 import pickle
@@ -21,7 +22,9 @@ MAX_CONTEXTS = 200
 MAX_PATH_LENGTH = 8
 MAX_PATH_WIDTH = 2
 MODEL_URL = "https://s3.amazonaws.com/code2vec/model/java14m_model.tar.gz"
-DEFAULT_CACHE_ROOT = Path(__file__).resolve().parent / ".cache"
+# of the archive at MODEL_URL as downloaded on 2026-11-29 (no checksum is published upstream); dictionaries.bin is unpickled
+MODEL_SHA256 = "7d2dc37748a6b42a1f344eade7878cfda6b52392345c2ff15a6360d37612e66d"
+DEFAULT_CACHE_ROOT =Path(__file__).resolve().parent / ".cache"
 DEFAULT_MODEL_DIR = DEFAULT_CACHE_ROOT / "models" / "java14_model"
 DEFAULT_CHECKPOINT_NAME = "saved_model_iter8.release"
 IGNORED_SOURCE_DIRS = {".git", "target", "build", "node_modules", "test", "tests"}
@@ -123,6 +126,12 @@ def download_and_extract_model(target_dir, url=MODEL_URL):
     try:
         with urlopen(url, timeout=600) as resp, tar_tmp.open("wb") as out:
             shutil.copyfileobj(resp, out, length=1024 * 1024)
+        digest = hashlib.sha256()
+        with tar_tmp.open("rb") as f:
+            for block in iter(lambda: f.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != MODEL_SHA256:
+            raise ValueError(f"SHA-256 mismatch for {url}: expected {MODEL_SHA256}, got {digest.hexdigest()}")
         shutil.rmtree(extract_tmp, ignore_errors=True)
         extract_tmp.mkdir(parents=True, exist_ok=True)
         with tarfile.open(tar_tmp, "r:gz") as tf_arc:
@@ -425,8 +434,16 @@ def build_class_embeddings(dataset, dataset_dir, classes, jar_path, model):
         vectors.append(embed_methodless_class(cls, class_raw_methods.get(cls, set()), model))
         methodless_classes += 1
 
+    if total_methods_embedded == 0:
+        # Name-only vectors for every class are not Code2Vec: missing sources or a broken extractor must fail the run.
+        raise RuntimeError(
+            f"no method was embedded from source ({len(class_to_file)}/{len(classes)} classes resolved to a .java file, "
+            f"{extracted_files} files extracted): check the dataset's source submodule and the JavaExtractor jar"
+        )
+
     matrix = np.vstack(vectors).astype(np.float32)
     stats = {
+        "classes_without_source": len(classes) - len(class_to_file),
         "files_extracted": extracted_files,
         "classes_with_methods": classes_with_methods,
         "methodless_fallback_classes": methodless_classes,

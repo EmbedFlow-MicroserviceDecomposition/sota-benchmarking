@@ -56,7 +56,9 @@ def test_the_quick_profile_is_one_run_everywhere_and_one_cargo_grid_entry():
     assert benchmark.tool_args("cargo", "quick") == "--k 7 --seeds 42"
     assert benchmark.tool_args("cargo", "paper") == ""
     assert benchmark.tool_args("chgnn", "quick") == ""
-    assert all(benchmark.tool_args(t, "quick") == "" for t in ("microminer", "code2vec", "hydec"))
+    assert all(benchmark.tool_args(t, "quick") == "" for t in ("code2vec", "hydec"))
+    for profile in ("quick", "paper"):
+        assert benchmark.tool_args("microminer", profile) == "--embedder codebert --word2vec google-news --lemmatizer wordnet"
 
 
 def test_datasets_are_the_directories_that_have_a_dataset_py(root):

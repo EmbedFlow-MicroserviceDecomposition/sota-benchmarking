@@ -1,5 +1,6 @@
 """Fast offline unit and integration tests for tools/code2vec (no network or real model required)."""
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -173,6 +174,11 @@ def test_resolve_model_files_downloads_and_reuses_cache(tmp_path, monkeypatch):
         return io.BytesIO(archive_bytes)
 
     monkeypatch.setattr(adapter, "urlopen", fake_urlopen)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        adapter.resolve_model_files(cache_dir=str(tmp_path / "tampered"))
+    assert not list((tmp_path / "tampered").iterdir())
+    calls.clear()
+    monkeypatch.setattr(adapter, "MODEL_SHA256", hashlib.sha256(archive_bytes).hexdigest())
     cache_dir = tmp_path / "cache" / "java14_model"
     ckpt1, dict1 = adapter.resolve_model_files(cache_dir=str(cache_dir))
     assert len(calls) == 1
@@ -182,6 +188,16 @@ def test_resolve_model_files_downloads_and_reuses_cache(tmp_path, monkeypatch):
     ckpt2, dict2 = adapter.resolve_model_files(cache_dir=str(cache_dir))
     assert len(calls) == 1
     assert (ckpt2, dict2) == (ckpt1, dict1)
+
+
+def test_run_without_any_source_method_fails_instead_of_using_names_only(tmp_path):
+    pytest.importorskip("numpy")
+    with pytest.raises(RuntimeError, match="no method was embedded"):
+        adapter.build_class_embeddings(
+            {}, str(tmp_path), ["p.A"], "unused.jar",
+            {"token_w2i": {}, "token_pad_idx": 0, "words_vocab": __import__("numpy").zeros((1, 2)),
+             "paths_vocab": __import__("numpy").zeros((1, 2)), "transform": __import__("numpy").zeros((6, 2))},
+        )
 
 
 def test_tf_checkpoint_math_matches_tensorflow_ops(tmp_path):

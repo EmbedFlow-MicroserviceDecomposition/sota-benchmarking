@@ -196,6 +196,26 @@ def test_seed_labels_respect_dot_segments_and_javafx_pos_seeds():
     assert mm.derive_seed_label("org.pos.project.possystem.controller.ReportViewController") == "application"
 
 
+def test_seed_labels_match_whole_tokens_only():
+    assert mm.derive_seed_label("a.domain.Transaction") == "entity"
+    assert mm.derive_seed_label("a.domain.SimpleProduct") == "entity"
+    assert mm.derive_seed_label("a.web.UpdatedToken") == "application"
+    assert mm.derive_seed_label("a.StringUtils") == "utility"
+    assert mm.derive_seed_label("a.OrderServices") == "application"
+
+
+def test_explicit_wordnet_without_nltk_fails_loudly(tmp_path, monkeypatch):
+    ds, _ = _make_java_dataset(tmp_path, write_sources=True)
+    monkeypatch.setitem(sys.modules, "nltk", None)
+    out = tmp_path / "out"
+    rc = tool.main([
+        "--dataset-path", str(ds), "--output-path", str(out),
+        "--embedder", "tfidf", "--word2vec", "corpus", "--lemmatizer", "wordnet",
+    ])
+    assert rc == 1
+    assert "WordNet" in json.loads((out / "output.json").read_text())["error"]
+
+
 def test_tiny_graph_under_four_classes_runs_cleanly(tmp_path):
     ds = tmp_path / "tiny"
     ds.mkdir()

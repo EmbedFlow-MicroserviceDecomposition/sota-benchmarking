@@ -293,8 +293,14 @@ def _simple_lemmatize(word: str) -> str:
     return w
 
 
-def _get_lemmatizer() -> Callable[[str], str]:
-    """Lazily load NLTK WordNetLemmatizer if available, else return deterministic fallback."""
+def _get_lemmatizer(mode: Optional[str] = None) -> Callable[[str], str]:
+    """Lazily load NLTK WordNetLemmatizer, else return the deterministic suffix fallback.
+
+    ``mode="suffix"`` selects the fallback directly; ``mode="wordnet"`` raises instead of falling back.
+    """
+    if mode == "suffix":
+        return _simple_lemmatize
+    failure = "wordnet corpus could not be downloaded"
     try:
         import nltk
         from nltk.stem import WordNetLemmatizer
@@ -314,8 +320,10 @@ def _get_lemmatizer() -> Callable[[str], str]:
                     nltk.data.path.insert(0, str(nltk_dir))
                 lem.lemmatize("classes")
                 return lem.lemmatize
-    except Exception:
-        pass
+    except Exception as exc:
+        failure = f"{type(exc).__name__}: {exc}"
+    if mode == "wordnet":
+        raise RuntimeError(f"NLTK WordNet lemmatizer is unavailable ({failure})")
     return _simple_lemmatize
 
 
@@ -346,8 +354,9 @@ def derive_seed_label(fqn: str) -> str:
     """Derive Phase 1 seed label ('application', 'entity', 'utility').
 
     Uses the authors' exact JavaFX-POS seed sets when matched (microMiner.ipynb:98-100),
-    and dot-separated package segments (walking leaf-to-root, never raw substring
-    matching so 'websphere'/'weblogger' never trigger 'web') plus camelCase tokens.
+    and otherwise whole camelCase tokens of the class name, then whole dot-separated
+    package segments (leaf-to-root). No substring matching: 'Transaction' is not an
+    'action', 'SimpleProduct' is not an 'impl' and 'UpdatedToken' is not a 'dto'.
     """
     simple = fqn.split(".")[-1]
     simple_lower = simple.lower()
@@ -364,19 +373,15 @@ def derive_seed_label(fqn: str) -> str:
         return "application"
 
     # 2. Architectural role patterns before generic domain nouns (so OrderService/AccountActionBean are application, not entity).
-    if name_tokens & UTILITY_NAME_TOKENS or any(
-        k in simple_lower for k in ("util", "config", "security", "helper", "filter", "exception", "converter", "swagger")
-    ):
+    # Plural names ("StringUtils", "OrderServices") also match their singular token.
+    role_tokens = name_tokens | {t[:-1] for t in name_tokens if t.endswith("s")}
+    if role_tokens & UTILITY_NAME_TOKENS:
         return "utility"
-    if name_tokens & ENTITY_ROLE_TOKENS or any(
-        k in simple_lower for k in ("entity", "model", "dao", "repository", "mapper", "dto", "domain", "pojo")
-    ):
+    if role_tokens & ENTITY_ROLE_TOKENS:
         return "entity"
-    if "impl" in simple_lower and (pkg_segments & ENTITY_PKG_SEGMENTS):
+    if "impl" in role_tokens and (pkg_segments & ENTITY_PKG_SEGMENTS):
         return "entity"
-    if name_tokens & APP_NAME_TOKENS or any(
-        k in simple_lower for k in ("controller", "servlet", "endpoint", "handler", "action", "resource", "service", "impl")
-    ):
+    if role_tokens & APP_NAME_TOKENS:
         return "application"
     if name_tokens & ENTITY_DOMAIN_TOKENS:
         return "entity"
@@ -673,9 +678,10 @@ def _compute_service_embeddings(
     methods: Dict[str, Any],
     w2v_model: Any,
     dim: int = 300,
+    lemmatize: Optional[Callable[[str], str]] = None,
 ) -> Tuple[List[str], Dict[str, List[str]], Dict[str, np.ndarray]]:
     """Compute class embeddings and word-count-weighted service embeddings (microMiner.ipynb:235-278,529-567)."""
-    lemmatize = _get_lemmatizer()
+    lemmatize = lemmatize or _get_lemmatizer()
     raw_tokens: Dict[str, List[str]] = {}
     for cls in classes:
         text = java_texts.get(cls) or _synthetic_class_text(cls, methods)
@@ -778,6 +784,7 @@ def phase3_map_services(
     w2v_mode: str,
     target_k: Optional[int],
     soft_threshold: float,
+    lemmatize: Optional[Callable[[str], str]] = None,
 ) -> Tuple[Dict[str, int], Dict[str, Any]]:
     """Phase 3: Floyd-Warshall + cosine semantic distance + Fuzzy C-Means (m=3)."""
     w2v_model = _load_google_news_word2vec() if w2v_mode == "google-news" else None
@@ -787,6 +794,7 @@ def phase3_map_services(
         java_texts=java_texts,
         methods=methods,
         w2v_model=w2v_model,
+        lemmatize=lemmatize,
     )
 
     n_v = len(node_list)
@@ -890,6 +898,7 @@ def run_microminer(
     word2vec: Optional[str] = None,
     soft_threshold: float = 0.09,
     cache_dir: Optional[Path] = None,
+    lemmatizer: Optional[str] = None,
 ) -> Tuple[Dict[str, int], Dict[str, Any]]:
     """Execute the full canonical 3-phase MicroMiner pipeline on a dataset.json dict."""
     classes = extract_classes(dataset)
@@ -956,6 +965,8 @@ def run_microminer(
     typed_services = identify_typed_services(classes_by_layer, pair_weights, seed=seed)
 
     # Phase 3: Floyd-Warshall + Word2Vec cosine + Fuzzy C-Means.
+    lemmatize = _get_lemmatizer(lemmatizer)
+    lemmatizer_used = "suffix" if lemmatize is _simple_lemmatize else "wordnet"
     try:
         labels, phase3_info = phase3_map_services(
             classes=classes,
@@ -966,6 +977,7 @@ def run_microminer(
             w2v_mode=w2v_used,
             target_k=target_k,
             soft_threshold=soft_threshold,
+            lemmatize=lemmatize,
         )
     except Exception as exc:
         if word2vec is None and w2v_used == "google-news":
@@ -980,6 +992,7 @@ def run_microminer(
                 w2v_mode=w2v_used,
                 target_k=target_k,
                 soft_threshold=soft_threshold,
+                lemmatize=lemmatize,
             )
         else:
             raise
@@ -996,6 +1009,7 @@ def run_microminer(
         "word2vec": w2v_used,
         "word2vec_requested": word2vec_requested or "google-news",
         "word2vec_fallback_reason": word2vec_fallback_reason,
+        "lemmatizer": lemmatizer_used,
         "soft_threshold": soft_threshold,
         "class_count": len(classes),
         "edge_count": len(edges),

@@ -150,7 +150,8 @@ datasets are N/A for it.
 | genapp (COBOL) | N/A | N/A | N/A |
 
 Code2Vec needs its submodule built (`JavaExtractor`) and the released `java14m` model (downloaded and cached on first use), and
-MicroMiner defaults to CodeBERT embeddings when `torch` is installed (`--embedder tfidf` otherwise). Their READMEs have the details.
+MicroMiner needs CodeBERT, the Google News Word2Vec model and NLTK WordNet in a benchmark run (the tool alone can fall back). The
+`hydec` column of the reports is HierDec, the default approach. Their READMEs have the details.
 
 A dataset can declare that a tool family cannot analyse it: `datasets/<name>/bytecode_analysis.json` (`{"supported": false, "reason": "..."}`) makes CARGO's cell N/A, whatever facts exist. An N/A cell is still written: `output.json` is `{"error": "...", "tool": "..."}` and the metrics refuse to score it.
 

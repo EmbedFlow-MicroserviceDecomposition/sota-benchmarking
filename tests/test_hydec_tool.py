@@ -275,7 +275,7 @@ def test_missing_dataset_json_is_retriable_error(tmp_path):
     out = tmp_path / "out"
     assert tool.main(["--dataset-path", str(ds), "--output-path", str(out)]) == 1
     data = json.loads((out / "output.json").read_text())
-    assert data["tool"] == "HyDec"
+    assert data["tool"] == "HierDec"
     assert "dataset.json" in data["error"]
     assert "N/A" not in data["error"]
     assert "microservices" not in data
@@ -289,7 +289,7 @@ def test_zero_java_classes_writes_deliberate_na_even_without_submodule(tmp_path,
     out = tmp_path / "out"
     assert tool.main(["--dataset-path", str(ds), "--output-path", str(out)]) == 1
     data = json.loads((out / "output.json").read_text())
-    assert data["tool"] == "HyDec" and "cell is N/A" in data["error"]
+    assert data["tool"] == "HierDec" and "cell is N/A" in data["error"]
 
 
 def test_empty_submodule_writes_retriable_error(tmp_path, monkeypatch):
@@ -298,7 +298,7 @@ def test_empty_submodule_writes_retriable_error(tmp_path, monkeypatch):
     out = tmp_path / "out"
     assert tool.main(["--dataset-path", str(ds), "--output-path", str(out)]) == 1
     data = json.loads((out / "output.json").read_text())
-    assert data["tool"] == "HyDec" and "submodule" in data["error"]
+    assert data["tool"] == "HierDec" and "submodule" in data["error"]
     assert "N/A" not in data["error"]
 
 
@@ -336,7 +336,7 @@ def test_tool_with_fake_submodule_handles_collapsed_layer_and_cleans_workdir(tmp
     run_info = json.loads((out / "run_info.json").read_text())
     layers_doc = json.loads((out / "layers.json").read_text())
 
-    assert data["tool"] == "HyDec"
+    assert data["tool"] == "HierDec"
     assert len(data["microservices"]) == 3
     assert sorted(c for ms in data["microservices"].values() for c in ms) == sorted(
         json.loads((ds / "dataset.json").read_text())["classes"]
@@ -374,7 +374,7 @@ def test_end_to_end_hierdec_and_hydec_partition_all_classes(tmp_path, monkeypatc
         output = json.loads((out / "output.json").read_text())
         info = json.loads((out / "run_info.json").read_text())
         assigned = sorted(c for members in output["microservices"].values() for c in members)
-        assert output["tool"] == "HyDec"
+        assert output["tool"] == ("HierDec" if approach == "hierDec" else "HyDec")
         assert assigned == classes
         assert info["approach"] == approach
         assert info["n_microservices"] == len(output["microservices"])

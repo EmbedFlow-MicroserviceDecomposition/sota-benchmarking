@@ -33,10 +33,15 @@ class TraceError(Exception):
     pass
 
 
-def write_error(output_path, message):
+def tool_label(approach):
+    """HierDec and HyDec are different published methods: outputs name the one that ran."""
+    return "HierDec" if approach == "hierDec" else TOOL
+
+
+def write_error(output_path, message, label=TOOL):
     os.makedirs(output_path, exist_ok=True)
     with open(os.path.join(output_path, "output.json"), "w", encoding="utf-8") as f:
-        json.dump({"error": message, "tool": TOOL}, f, indent=4)
+        json.dump({"error": message, "tool": label}, f, indent=4)
     print(f"Error written to {output_path}/output.json: {message}", file=sys.stderr)
     return 1
 
@@ -204,30 +209,32 @@ def main(argv=None):
     if args.runner == "uv":
         return _forward_uv(args)
 
+    label = tool_label(args.approach)
+    fail = functools.partial(write_error, label=label)
     ds_path = os.path.abspath(args.dataset_path)
     out_path = os.path.abspath(args.output_path)
     name = os.path.basename(ds_path.rstrip("/")) or "app"
 
     dataset_json = os.path.join(ds_path, "dataset.json")
     if not os.path.exists(dataset_json):
-        return write_error(out_path, f"dataset.json not found in {ds_path}")
+        return fail(out_path, f"dataset.json not found in {ds_path}")
     with open(dataset_json, encoding="utf-8") as f:
         dataset = json.load(f)
     if not dataset.get("classes") and not dataset.get("methods"):
-        return write_error(out_path, f"dataset '{name}' has no Java classes in dataset.json: cell is N/A")
+        return fail(out_path, f"dataset '{name}' has no Java classes in dataset.json: cell is N/A")
     if not os.path.isfile(os.path.join(REPO, "hydec", "hydec.py")):
-        return write_error(out_path, "HyDec submodule is empty: run `git submodule update --init`")
+        return fail(out_path, "HyDec submodule is empty: run `git submodule update --init`")
     if args.epsilon <= 0 or args.epsilon > 1.0:
-        return write_error(out_path, f"--epsilon must be in (0, 1.0], got {args.epsilon}")
+        return fail(out_path, f"--epsilon must be in (0, 1.0], got {args.epsilon}")
     if args.min_samples < 1:
-        return write_error(out_path, f"--min-samples must be >= 1, got {args.min_samples}")
+        return fail(out_path, f"--min-samples must be >= 1, got {args.min_samples}")
 
     trace_path = None
     if args.approach == "hyDec":
         try:
             trace_path = find_trace(name, ds_path)
         except TraceError as exc:
-            return write_error(out_path, str(exc))
+            return fail(out_path, str(exc))
 
     os.makedirs(out_path, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out_path, prefix="work-") as work:
@@ -236,7 +243,7 @@ def main(argv=None):
                 dataset, ds_path, work, approach=args.approach, trace_path=trace_path
             )
         except (ValueError, FileNotFoundError) as exc:
-            return write_error(out_path, str(exc))
+            return fail(out_path, str(exc))
 
         hyperparams = {
             "clustering": {
@@ -265,15 +272,15 @@ def main(argv=None):
                 data_path=work,
             )
         except Exception as exc:
-            return write_error(out_path, f"HyDec run failed: {exc}")
+            return fail(out_path, f"{label} run failed: {exc}")
 
     selected_labels, selected_idx, collapsed_fallback = select_layer(layers)
     microservices, outlier_count = clusters_to_microservices(atoms, selected_labels)
     if not microservices:
-        return write_error(out_path, "HyDec produced no clusters with classes")
+        return fail(out_path, f"{label} produced no clusters with classes")
 
     with open(os.path.join(out_path, "output.json"), "w", encoding="utf-8") as f:
-        json.dump({"tool": TOOL, "microservices": microservices}, f, indent=4)
+        json.dump({"tool": label, "microservices": microservices}, f, indent=4)
 
     raw_layers = {
         "atoms": list(atoms),
@@ -301,7 +308,7 @@ def main(argv=None):
         json.dump(run_info, f, indent=4)
 
     print(
-        f"HyDec ({args.approach}): {len(microservices)} microservices "
+        f"{label}:{len(microservices)} microservices "
         f"(layer {selected_idx + 1}/{len(layers)}) -> {out_path}/output.json"
     )
     return 0
