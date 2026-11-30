@@ -4,7 +4,7 @@
 # ///
 """Central CLI of the benchmark: run every tool x dataset cell, then print result tables.
 
-    uv run scripts/benchmark.py run                      # all six tools x all datasets, the paper run counts
+    uv run scripts/benchmark.py run                      # all nine tools x all datasets, the paper run counts
     uv run scripts/benchmark.py run --tools chgnn,fosci --datasets jpetstore,bear-board --profile quick
     uv run scripts/benchmark.py run --dry-run            # show the plan, run nothing
     uv run scripts/benchmark.py report                   # one table per metric (datasets x tools) from what is on disk
@@ -30,13 +30,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_sweep  # noqa: E402
 
-TOOLS = ["chgnn", "cogcn", "ae-k", "vae-c", "fosci", "cargo"]            # the tools `run` drives
+TOOLS = ["chgnn", "cogcn", "ae-k", "vae-c", "fosci", "cargo", "microminer", "code2vec", "hydec"]            # the tools `run` drives
 REPORT_TOOLS = TOOLS + ["triplet-guided-chgnn", "magnet", "mono2micro"]   # `report` also reads these when they have outputs
 # run counts of the migration sweep (fyp-benchmarking's protocol): unseeded tools are averaged, CARGO runs its own 30-entry grid
-RUNS = {"chgnn": 10, "cogcn": 5, "ae-k": 3, "vae-c": 3, "fosci": 5, "cargo": 1}
+RUNS = {"chgnn": 10, "cogcn": 5, "ae-k": 3, "vae-c": 3, "fosci": 5, "cargo": 1,
+        "microminer": 10, "code2vec": 1, "hydec": 1}
 RUNS_OVERRIDE = {("vae-c", "bear-board"): 5, ("vae-c", "pharmacy"): 5, ("vae-c", "autocare"): 5,   # the thesis averages 5 attempts
                  ("fosci", "apache-roller"): 1}                                                    # ~1-2 h per run
 QUICK_ARGS = {"cargo": "--k 7 --seeds 42"}                                # one CARGO grid entry instead of K x seed = 30
+# every profile: name the backends, so a missing one fails the run instead of silently changing the method
+PINNED_ARGS = {"microminer": "--embedder codebert --word2vec google-news --lemmatizer wordnet"}
 METRICS = ["SM", "ICP", "IFN", "NED", "BCP", "CHM", "CHD"]
 HIGHER_IS_BETTER = {"SM": True, "ICP": False, "IFN": False, "NED": True, "BCP": False, "CHM": True, "CHD": True,
                     "SM_undirected": True, "IFN_cross_edge": False, "NED_relative": True, "NED_triplebound": False}
@@ -61,7 +64,8 @@ def runs_for(tool, dataset, profile):
 
 
 def tool_args(tool, profile):
-    return QUICK_ARGS.get(tool, "") if profile == "quick" else ""
+    quick = QUICK_ARGS.get(tool, "") if profile == "quick" else ""
+    return " ".join(a for a in (PINNED_ARGS.get(tool, ""), quick) if a)
 
 
 def list_datasets(root):
