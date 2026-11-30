@@ -42,6 +42,7 @@ uv run tool.py \
 - `--word2vec`: Defaults to `google-news`. If omitted and `gensim` or the 1.6 GB model is unavailable, falls back to `corpus` and records `word2vec_fallback_reason`. Pass `--word2vec corpus` for fast offline sweeps.
 - `--lemmatizer`: `wordnet` or `suffix`. If omitted, WordNet is used when available, else the suffix rules; `run_info.json` records which one ran (`lemmatizer`). Explicit `wordnet` fails if the corpus is unavailable.
 - `scripts/benchmark.py` passes `--embedder codebert --word2vec google-news --lemmatizer wordnet`, so a benchmark run fails instead of silently averaging different backends.
+- NLTK refuses a `nltk_data` directory that is group- or world-writable (the default under `umask 002`). Run `chmod go-w ~/nltk_data`, or point `NLTK_DATA` at a private directory created under `umask 022`.
 - `--k`: Optional cluster-count override; default `None` uses MicroMiner's automatic `K = len(indexApplication)`.
 - `--soft-threshold`: Threshold (default `0.09`, matching `val * 100 > 9` in `microMiner.ipynb:771`) recorded under `above_threshold_009` in `run_info.json`, while `output.json` stays a conflict-free hard partition (`argmax` membership).
 
@@ -60,6 +61,8 @@ uv run tool.py \
 - **Fixed `train_test_split` index alignment**: Moving a `"utility"` sample into `train_idx` preserves 1-to-1 class coverage without dropping the tail test element (`classificationML-Compiere.ipynb:74-79`).
 
 ## `sita-gpu` Evaluation (`microsoft/codebert-base`, `seed=42`, automatic `K`)
+
+> **Historical:** the table below predates the whole-token seed labels and used the suffix lemmatizer. The current benchmark sweep (commit `f8bd033`, 10 random-seed runs per dataset, CodeBERT on CPU, Google News Word2Vec, WordNet) gave mean SM 0.164 on `jpetstore` and 0.120 on `javafx-pos`; run `scripts/benchmark.py report` for all metrics.
 
 Evaluated on `sita-gpu` (PyPI `torch` ran on CPU because the host NVIDIA driver 450.102.04 supports CUDA 11.0) against `jpetstore` (24 classes, 61 edges) and `javafx-pos` (56 classes, 175 edges) extracted via `datasets/extractor`:
 
