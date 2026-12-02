@@ -172,6 +172,9 @@ A dataset can declare that a tool family cannot analyse it: `datasets/<name>/byt
 * **[AutoCare Nepal](https://github.com/rokinmaharjan/autocare-nepal)** - `datasets/autocare/`
 
 ### Metrics
+
+The [benchmark results](results/README.md) include NED EmbedFlow and the available per-tool, per-dataset metrics.
+
 * **CHM (Cohesion at Message level)** - `metrics/chm/`
 * **CHD (Cohesion at Domain level)** - `metrics/chd/`
 * **SM (Structural Modularity)** - `metrics/sm/`

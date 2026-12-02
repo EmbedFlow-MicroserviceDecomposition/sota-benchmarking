@@ -105,5 +105,5 @@ def test_tools_that_write_a_runs_grid_are_scored_per_grid_entry(cell, monkeypatc
 
 def test_variant_scores_and_coverage_are_aggregated(cell, monkeypatch):
     summary = sweep(cell, 2, monkeypatch)
-    assert {"SM_undirected", "IFN_cross_edge", "NED_relative", "NED_triplebound"} <= set(summary["variants"])
+    assert {"SM_undirected", "IFN_cross_edge", "NED_relative", "NED_triplebound", "NED_EmbedFlow"} <= set(summary["variants"])
     assert summary["coverage"]["classes"] == 6 and summary["coverage"]["assigned_mean"] == 6
