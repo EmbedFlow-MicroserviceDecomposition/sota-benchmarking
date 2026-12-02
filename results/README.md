@@ -4,8 +4,8 @@
 
 NED EmbedFlow is the fraction of resolved nonempty services outside the inclusive 5–47 class range. The `NED` column contains the benchmark’s class-based score. See the [NED metric documentation](../metrics/ned/README.md).
 
-CHD, IFN, and `ICP_minus` were recalculated from saved partitions using the scoring rules in [PR #8](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/8). The refresh covers 792 scored runs and grid entries across 133 rows, including the five older FoSCI results.
+CHD, IFN, and `ICP_minus` use the scoring rules in [PR #8](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/8). The benchmark refresh covers 792 saved runs and grid entries across 133 rows, including the five older FoSCI results. The 11 newer FoSCI rows were rescored separately from the saved functional-trace runs. [FoSCI refresh in PR #9](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/9)
 
-The 11 FoSCI rows for the newer functional traces retain the metrics from [PR #7](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/7). Their saved partitions were unavailable in the source checkouts used for this refresh. The affected rows identify the scoring version in the `note` column.
+`ICP_minus` is the share of distinct directed call pairs that cross service boundaries, excluding self-calls and ignoring call frequency. See the [ICP metric documentation](../metrics/icp/README.md).
 
 The RLDec Bear Board result is provisional. Four scored outputs were recovered and the current sweep lists zero successful runs.
