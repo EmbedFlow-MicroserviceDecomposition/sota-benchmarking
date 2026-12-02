@@ -11,7 +11,7 @@ This directory contains the implementations of the quantitative evaluation metri
 | **SM** | Structural Modularity | Ratio of intra-cluster edges vs inter-cluster edges based on Jin et al. (TSE 2021). | `[-1.0, 1.0]` (Higher is better) |
 | **ICP** | Inter-Call Percentage | Ratio of inter-service calls over total calls. | `[0.0, 1.0]` (Lower is better) |
 | **IFN** | Interface Number | Average number of distinct exposed entry points per microservice. | `>= 0.0` (Lower is better) |
-| **NED** | Non-Extreme Distribution | Proportion of microservices with reasonable size (e.g. `[5, 20]` classes or relative `eps=0.5`). | `[0.0, 1.0]` (Higher is better) |
+| **NED** | Non-Extreme Distribution | Proportion of assigned classes in services of non-extreme size (`[5, 20]` classes by default). | `[0.0, 1.0]` (Higher is better) |
 | **BCP** | Business Context Purity | Mean entropy of business use-case labels across classes in each microservice. | `>= 0.0` (Lower is better) |
 
 ---
@@ -51,6 +51,7 @@ uv run metrics/sm/metric.py \
 | `ifn_score.json` | `score_cross_edge` | CHGNN released-repo IFN: distinct undirected cross-partition node pairs per partition. |
 | `ned_score.json` | `score_relative` | CHGNN relative-bounds NED (`eps=0.5`). |
 | `ned_score.json` | `score_triplebound` | TripleBound NED (arXiv:2609.11212, Eq. 10 as read by fyp-benchmarking): classes in extreme partitions / #partitions, lower is better, unbounded. |
+| `ned_score.json` | `score_embedflow` | NED EmbedFlow, the fraction of resolved services outside 5–47 classes, lower is better. |
 | every `*_score.json` | `coverage` | `classes`, `assigned`, `unassigned`, `unmatched_ids`, `conflicts` from `partition.py`. |
 
 ## Partition resolution (`partition.py`)
