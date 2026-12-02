@@ -4,6 +4,8 @@
 
 NED EmbedFlow is the fraction of resolved nonempty services outside the inclusive 5–47 class range. The `NED` column contains the benchmark’s class-based score. See the [NED metric documentation](../metrics/ned/README.md).
 
-The 11 newer FoSCI rows (status `scored`, source `local`) are the means over the saved runs of the partitions from the functional traces of [FoSCI PR #3](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/3): five runs per dataset, one for apache-roller. They replace the rounded means published with that PR and add NED EmbedFlow and `ICP_minus`. `ICP_minus` is ICP with every call edge counted once, whatever its weight (`score_unweighted` in `icp_score.json`, see the [ICP metric documentation](../metrics/icp/README.md)). It reproduces the archived `ICP_minus` of CARGO on acme-air, bear-board and jpetstore. Five scores from older FoSCI traces are labeled separately.
+CHD, IFN, and `ICP_minus` use the scoring rules in [PR #8](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/8). The benchmark refresh covers 792 saved runs and grid entries across 133 rows, including the five older FoSCI results. The 11 newer FoSCI rows were rescored separately from the saved functional-trace runs. [FoSCI refresh in PR #9](https://github.com/EmbedFlow-MicroserviceDecomposition/sota-benchmarking/pull/9)
+
+`ICP_minus` is the share of distinct directed call pairs that cross service boundaries, excluding self-calls and ignoring call frequency. See the [ICP metric documentation](../metrics/icp/README.md).
 
 The RLDec Bear Board result is provisional. Four scored outputs were recovered and the current sweep lists zero successful runs.
