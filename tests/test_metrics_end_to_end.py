@@ -47,6 +47,25 @@ def test_single_cluster_scores_every_metric_without_crashing(tmp_path):
         assert (out / f"{name}_score.json").exists(), name
 
 
+def test_cdq_ned_counts_services_outside_inclusive_bounds(tmp_path):
+    ds, out = write_case(tmp_path, {})
+    services = {
+        str(size): [f"p.Service{size}Class{i}" for i in range(size)]
+        for size in (4, 5, 20, 47, 48)
+    }
+    classes = [name for members in services.values() for name in members]
+    services["unresolved"] = ["p.Unknown"]
+    (ds / "dataset.json").write_text(json.dumps({"classes": classes}))
+    (out / "output.json").write_text(json.dumps({"microservices": services}))
+
+    proc = run(ds, out)
+    assert proc.returncode == 0, proc.stderr
+    ned = score(out, "ned")
+    assert ned["bounds_extreme"] == {"lo": 5, "hi": 47}
+    assert ned["score_extreme"] == pytest.approx(2 / 5)
+    assert ned["score"] == pytest.approx((5 + 20) / len(classes))
+
+
 def test_partial_partition_reports_unassigned_classes(tmp_path):
     ds, out = write_case(tmp_path, {"ms1": ["p.A"], "ms2": ["p.B", "org.ghost.Ghost"]})
     proc = run(ds, out)

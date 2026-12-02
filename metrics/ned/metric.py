@@ -9,7 +9,11 @@ import math
 import argparse
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from partition import Edge, class_of, load_dataset, load_edges, load_partition  # noqa: E402
+from partition import load_dataset, load_partition  # noqa: E402
+
+CDQ_NED_LO = 5
+CDQ_NED_HI = 47
+
 
 def calculate_ned(partition, lo=5, hi=20, eps=0.5):
     """
@@ -49,15 +53,28 @@ def calculate_ned(partition, lo=5, hi=20, eps=0.5):
 
     return overall_ned, overall_ned_relative, overall_triplebound, microservice_scores
 
+
+def calculate_ned_extreme(clusters):
+    """Return the fraction of nonempty services with sizes outside the CDQ bounds."""
+    sizes = [len(members) for members in clusters.values() if members]
+    if not sizes:
+        return 0.0
+    extreme = sum(not CDQ_NED_LO <= size <= CDQ_NED_HI for size in sizes)
+    return extreme / len(sizes)
+
+
 def evaluate_ned(dataset_path, output_path, lo=5, hi=20, eps=0.5):
     dataset = load_dataset(dataset_path)
     resolved = load_partition(output_path, dataset)
 
     score, score_rel, score_triplebound, ms_scores = calculate_ned(resolved.by_class, lo=lo, hi=hi, eps=eps)
 
+    score_extreme = calculate_ned_extreme(resolved.clusters)
+
     print(f"Final NED Score (Fixed [{lo},{hi}]): {score:.4f}")
     print(f"Final NED Relative Score (eps={eps}): {score_rel:.4f}")
     print(f"Final NED TripleBound Score: {score_triplebound:.4f}")
+    print(f"Final NED CDQ Score ([{CDQ_NED_LO},{CDQ_NED_HI}]): {score_extreme:.4f}")
 
     ned_score_json = os.path.join(output_path, "ned_score.json")
     with open(ned_score_json, "w", encoding="utf-8") as f:
@@ -66,6 +83,8 @@ def evaluate_ned(dataset_path, output_path, lo=5, hi=20, eps=0.5):
             "score": score,
             "score_relative": score_rel,
             "score_triplebound": score_triplebound,
+            "score_extreme": score_extreme,
+            "bounds_extreme": {"lo": CDQ_NED_LO, "hi": CDQ_NED_HI},
             "bounds": {"lo": lo, "hi": hi, "eps": eps},
             "microservice_scores": ms_scores,
             "coverage": resolved.coverage()

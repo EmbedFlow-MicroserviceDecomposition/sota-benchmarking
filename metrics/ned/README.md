@@ -1,14 +1,10 @@
 # Non-Extreme Distribution (NED)
 
-Measures the fraction of microservices whose size falls within a non-extreme range.
+CDQ uses the fraction of resolved nonempty services outside the inclusive range of 5–47 classes. Each service counts once. Lower scores indicate fewer extreme-sized services.
 
-## Formulation
+`ned_score.json` records this value in `score_extreme` and the bounds in `bounds_extreme`. The benchmark report exposes it as `NED_extreme`.
 
-Supports both:
-1. **Fixed bounds:** Default range `[5, 20]` classes.
-2. **Relative bounds:** Mean size $\pm \epsilon \cdot \text{mean}$ (default $\epsilon = 0.5$).
-
-$$NED = \frac{|\{ k : \text{size}_k \in [\text{min\_size}, \text{max\_size}] \}|}{K}$$
+The benchmark also records the share of assigned classes in services sized 5–20 classes by default (`score`), the CHGNN relative-bounds variant (`score_relative`) and the TripleBound variant (`score_triplebound`).
 
 ## Execution
 

@@ -1,2 +1,7 @@
 *
 !.gitignore
+!/cdq.md
+!/cdq-results/
+!/cdq-results/matrix.md
+!/cdq-results/scores.csv
+!/cdq-results/inputs.jsonl

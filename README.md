@@ -172,6 +172,9 @@ A dataset can declare that a tool family cannot analyse it: `datasets/<name>/byt
 * **[AutoCare Nepal](https://github.com/rokinmaharjan/autocare-nepal)** - `datasets/autocare/`
 
 ### Metrics
+
+The [CDQ results](docs/cdq-results/matrix.md) include the tool-by-dataset matrix, score CSV, and per-run metric inputs. See the [CDQ formula](docs/cdq.md) for the calculation.
+
 * **CHM (Cohesion at Message level)** - `metrics/chm/`
 * **CHD (Cohesion at Domain level)** - `metrics/chd/`
 * **SM (Structural Modularity)** - `metrics/sm/`
