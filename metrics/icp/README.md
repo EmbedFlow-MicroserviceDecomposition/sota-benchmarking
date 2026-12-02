@@ -8,7 +8,7 @@ $$ICP = \frac{\sum \text{Inter-service Call Weights}}{\sum \text{Total Call Weig
 
 Lower values indicate better isolation between microservices.
 
-`icp_score.json` also records `score_unweighted`: the same ratio with every call edge counted once, whatever its weight. The benchmark report and `results/benchmark.csv` expose it as `ICP_minus`.
+`icp_score.json` also records `score_unweighted` (ICP-, as in the metric-analysis corpus code): the share of distinct (caller, callee) call pairs that cross services, ignoring call frequency and dropping self-calls. The benchmark report and `results/benchmark.csv` expose it as `ICP_minus`.
 
 ## Execution
 
