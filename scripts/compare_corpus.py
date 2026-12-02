@@ -3,24 +3,20 @@
 Inputs
   results/corpus_comparison/inputs/corpus_summary.csv   corpus systems (metric-analysis repo, claude-code extraction)
   results/benchmark.csv                                 SOTA benchmark results (this repo)
-  results/corpus_comparison/inputs/dataset_classes.csv  class counts of the SOTA datasets (size matching)
+  results/corpus_comparison/inputs/dataset_classes.csv  class counts of the SOTA datasets (size restriction)
+  results/corpus_comparison/inputs/service_counts.csv   verified counts for zero-coupling, zero-IFN cells
 
 Outputs (results/corpus_comparison/): sota_long.csv, per_method.csv, corpus_vs_sota.csv, corpus_rank.csv,
-scale_matched.csv, per_dataset_sota.csv, fig_*.png.  REPORT.md is written from these tables.
+scale_matched.csv, per_dataset_sota.csv, and excluded_trivial_cells.csv. REPORT.md summarizes these tables.
 
-Run: uv run python scripts/compare_corpus.py
+Run: uv run --with numpy --with pandas scripts/compare_corpus.py
 """
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 import pandas as pd
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "corpus_comparison"
@@ -46,8 +42,9 @@ def load_sota() -> pd.DataFrame:
     d = d.drop(columns=["NED"]).rename(columns={"tool": "method", "ICP_minus": "ICP-", "NED_EmbedFlow": "NED"})  # NED = share of services outside 5-47 classes
     d = d.merge(pd.read_csv(INPUTS / "dataset_classes.csv"), on="dataset", how="left")
     d = d[["method", "dataset", "status", "classes"] + METRICS]
-    # a partition with a single service scores ICP- = IFN = 0 and CHM = CHD = 1 by convention: not a decomposition
-    trivial = (d["ICP-"] == 0) & (d["IFN"] == 0)
+    counts = pd.read_csv(INPUTS / "service_counts.csv").set_index(["method", "dataset"])
+    single_service = counts.index[counts["max_services"] == 1]
+    trivial = pd.MultiIndex.from_frame(d[["method", "dataset"]]).isin(single_service)
     d[trivial].to_csv(OUT / "excluded_trivial_cells.csv", index=False)
     return d[~trivial].reset_index(drop=True)
 
@@ -57,22 +54,6 @@ def cliffs_delta(a, b) -> float:
     gt = (a[:, None] > b[None, :]).sum()
     lt = (a[:, None] < b[None, :]).sum()
     return float((gt - lt) / (len(a) * len(b)))
-
-
-def mwu_p(a, b) -> float:
-    """Two-sided Mann-Whitney U p-value, normal approximation with tie correction."""
-    a, b = np.asarray(a), np.asarray(b)
-    n1, n2 = len(a), len(b)
-    allv = np.concatenate([a, b])
-    ranks = pd.Series(allv).rank().to_numpy()
-    u1 = ranks[:n1].sum() - n1 * (n1 + 1) / 2
-    n = n1 + n2
-    _, counts = np.unique(allv, return_counts=True)
-    tie = (counts**3 - counts).sum() / (n * (n - 1))
-    sd = math.sqrt(n1 * n2 / 12 * ((n + 1) - tie))
-    if sd == 0:
-        return 1.0
-    return math.erfc(abs((u1 - n1 * n2 / 2) / sd) / math.sqrt(2))
 
 
 def label(delta: float) -> str:
@@ -90,7 +71,7 @@ def compare(cdf: pd.DataFrame, sdf: pd.DataFrame) -> pd.DataFrame:
                      "corpus_n": len(a), "corpus_median": np.median(a), "corpus_q1": np.percentile(a, 25),
                      "corpus_q3": np.percentile(a, 75), "sota_n": len(b), "sota_median": np.median(b),
                      "sota_q1": np.percentile(b, 25), "sota_q3": np.percentile(b, 75),
-                     "cliffs_delta_corpus_better": better, "effect": label(better), "mwu_p": mwu_p(a, b)})
+                     "cliffs_delta_corpus_better": better, "effect": label(better)})
     return pd.DataFrame(rows).round(4)
 
 
@@ -123,7 +104,7 @@ def main() -> None:
     print("ranked rows:", len(ranked))
     pd.Series(rk, name="rank_of_n_by_median").to_csv(OUT / "corpus_rank.csv")
 
-    # size-matched: corpus systems with <=120 classes vs SOTA datasets with <=120 classes ()
+    # Restrict both samples to systems with 120 classes or fewer.
     cs = corpus[corpus["classes"].between(1, 120)]
     ss = sota[sota["classes"].between(1, 120)]
     compare(cs, ss).to_csv(OUT / "scale_matched.csv", index=False)

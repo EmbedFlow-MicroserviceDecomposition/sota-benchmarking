@@ -1,5 +1,5 @@
 """One figure: mean of each metric for the MS corpus vs the SOTA tools (mean of all cells), with the per-tool means as dots.
-Run: python scripts/plot_corpus_means.py  ->  results/corpus_comparison/fig_means.png"""
+Run: uv run --with numpy --with pandas --with matplotlib scripts/plot_corpus_means.py  ->  results/corpus_comparison/fig_means.png"""
 import sys
 from pathlib import Path
 
@@ -32,6 +32,6 @@ for ax, m in zip(axes.flat, METRICS):
                  f"{'MS corpus' if better else 'SOTA tools'}")
     ax.margins(y=0.2)
 axes[0, 0].legend(loc="upper left", fontsize=8)
-fig.suptitle("Mean of each metric: MS corpus vs SOTA decomposition tools (dots = mean of each of the 13 tools)")
+fig.suptitle(f"Mean of each metric: MS corpus vs SOTA decomposition tools (dots = mean of each of the {len(tool_means)} tools)")
 fig.tight_layout()
 fig.savefig(OUT / "fig_means.png", dpi=140)
