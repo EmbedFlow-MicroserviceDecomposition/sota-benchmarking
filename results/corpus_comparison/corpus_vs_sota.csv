@@ -1,0 +1,7 @@
+metric,direction,corpus_n,corpus_median,corpus_q1,corpus_q3,sota_n,sota_median,sota_q1,sota_q3,cliffs_delta_corpus_better,effect
+SM,higher,86,0.0581,0.0189,0.0899,134,0.0742,0.0296,0.1164,-0.1614,small
+ICP-,lower,86,0.0256,0.0009,0.0804,134,0.5337,0.2909,0.6866,0.7777,large
+NED,lower,86,0.5,0.2,0.9173,134,0.6333,0.4049,0.8,0.1211,negligible
+CHM,higher,86,0.5807,0.3446,0.6836,134,0.7082,0.4903,0.825,-0.3337,medium
+CHD,higher,86,0.5258,0.3015,0.6997,134,0.5825,0.3417,0.7579,-0.0865,negligible
+IFN,lower,86,1.2917,0.3039,2.75,134,1.575,0.7763,3.0734,0.1425,negligible
