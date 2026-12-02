@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from itertools import combinations
 
 _NON_DOMAIN = {
-    "void", "int", "long", "short", "byte", "float", "double", "boolean",
-    "char", "string", "list", "map", "set", "collection", "object",
-    "integer", "optional", "iterable",
+    "void", "int", "long", "short", "byte", "float", "double", "boolean", "bool",
+    "char", "string", "str", "list", "map", "set", "collection", "object", "any",
+    "integer", "optional", "iterable", "dict", "tuple", "none", "unit", "term",
 }
 
 @dataclass(frozen=True)

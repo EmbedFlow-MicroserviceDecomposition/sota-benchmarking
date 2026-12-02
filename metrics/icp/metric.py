@@ -42,12 +42,14 @@ def calculate_icp(get_cluster, clusters, edges):
     return overall_icp, microservice_scores
 
 def calculate_icp_unweighted(get_cluster, edges):
-    """ICP with every call edge counted once, whatever its weight (the benchmark's `ICP_minus`)."""
+    """ICP- (the benchmark's `ICP_minus`), as in the metric-analysis corpus code.
+
+    Share of distinct (caller, callee) CALL pairs that cross services; call frequency is ignored and
+    self-edges (caller == callee) are dropped. Pairs with an unassigned endpoint are skipped.
+    """
     total = crossing = 0
-    for e in edges:
-        if e.type != "CALL":
-            continue
-        ci, cj = get_cluster(e.src), get_cluster(e.dst)
+    for src, dst in {(e.src, e.dst) for e in edges if e.type == "CALL" and e.src != e.dst}:
+        ci, cj = get_cluster(src), get_cluster(dst)
         if ci is None or cj is None:
             continue
         total += 1
