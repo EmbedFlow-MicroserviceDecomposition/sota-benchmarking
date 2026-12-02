@@ -80,6 +80,29 @@ def test_unweighted_icp_counts_each_call_edge_once(tmp_path):
     assert icp["score_unweighted"] == pytest.approx(1 / 3)
 
 
+def test_unweighted_icp_ignores_self_edges_and_duplicate_pairs(tmp_path):
+    ds, out = write_case(tmp_path, {"ms1": ["p.A", "p.B"], "ms2": ["p.C", "p.D"]})
+    dataset = json.loads((ds / "dataset.json").read_text())
+    dataset["edges"] = [{"src": "p.A", "dst": "p.A", "type": "CALL", "weight": 5.0},   # self-edge: dropped
+                        {"src": "p.A", "dst": "p.C", "type": "CALL", "weight": 1.0},   # crosses
+                        {"src": "p.A", "dst": "p.C", "type": "CALL", "weight": 2.0},   # duplicate pair: counted once
+                        {"src": "p.C", "dst": "p.D", "type": "CALL", "weight": 1.0}]   # stays inside ms2
+    (ds / "dataset.json").write_text(json.dumps(dataset))
+    proc = run(ds, out)
+    assert proc.returncode == 0, proc.stderr
+    assert score(out, "icp")["score_unweighted"] == pytest.approx(1 / 2)
+
+
+def test_ifn_counts_static_call_edges(tmp_path):
+    ds, out = write_case(tmp_path, {"ms1": ["p.A"], "ms2": ["p.B"]})
+    dataset = json.loads((ds / "dataset.json").read_text())
+    dataset["edges"] = [{"src": "p.A", "dst": "p.B", "type": "STATIC_CALL", "weight": 1.0}]
+    (ds / "dataset.json").write_text(json.dumps(dataset))
+    proc = run(ds, out)
+    assert proc.returncode == 0, proc.stderr
+    assert score(out, "ifn")["score"] == pytest.approx(0.5)
+
+
 def test_partial_partition_reports_unassigned_classes(tmp_path):
     ds, out = write_case(tmp_path, {"ms1": ["p.A"], "ms2": ["p.B", "org.ghost.Ghost"]})
     proc = run(ds, out)

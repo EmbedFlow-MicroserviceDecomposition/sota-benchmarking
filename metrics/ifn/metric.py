@@ -19,7 +19,7 @@ def calculate_ifn(get_cluster, clusters, edges):
     interfaces_per_ms = {cid: set() for cid in clusters}
 
     for e in edges:
-        if e.type != "CALL":
+        if (e.type or "").upper() not in ("CALL", "STATIC_CALL"):
             continue
         ci, cj = get_cluster(e.src), get_cluster(e.dst)
         if ci is None or cj is None or ci == cj:
