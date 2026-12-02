@@ -29,7 +29,7 @@ COMPUTE_ALL = os.path.join(ROOT, "metrics", "compute_all.py")
 # score file -> {field in the file: key in metrics_mean.json}
 FIELDS = {
     "sm": {"score": "SM", "score_undirected": "SM_undirected"},
-    "icp": {"score": "ICP"},
+    "icp": {"score": "ICP", "score_unweighted": "ICP_minus"},
     "ifn": {"score": "IFN", "score_cross_edge": "IFN_cross_edge"},
     "ned": {"score": "NED", "score_relative": "NED_relative", "score_triplebound": "NED_triplebound",
             "score_embedflow": "NED_EmbedFlow"},
