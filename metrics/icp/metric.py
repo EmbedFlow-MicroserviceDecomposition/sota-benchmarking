@@ -41,18 +41,36 @@ def calculate_icp(get_cluster, clusters, edges):
     overall_icp = crossing / total if total > 0 else 0.0
     return overall_icp, microservice_scores
 
+def calculate_icp_unweighted(get_cluster, edges):
+    """ICP with every call edge counted once, whatever its weight (the benchmark's `ICP_minus`)."""
+    total = crossing = 0
+    for e in edges:
+        if e.type != "CALL":
+            continue
+        ci, cj = get_cluster(e.src), get_cluster(e.dst)
+        if ci is None or cj is None:
+            continue
+        total += 1
+        crossing += ci != cj
+    return crossing / total if total else 0.0
+
+
 def evaluate_icp(dataset_path, output_path):
     dataset = load_dataset(dataset_path)
     partition = load_partition(output_path, dataset)
-    score, ms_scores = calculate_icp(partition.get_cluster, partition.clusters, load_edges(dataset))
+    edges = load_edges(dataset)
+    score, ms_scores = calculate_icp(partition.get_cluster, partition.clusters, edges)
+    score_unweighted = calculate_icp_unweighted(partition.get_cluster, edges)
 
     print(f"Final ICP Score: {score:.4f}")
+    print(f"Unweighted ICP (every call edge once): {score_unweighted:.4f}")
 
     score_json = os.path.join(output_path, "icp_score.json")
     with open(score_json, "w", encoding="utf-8") as f:
         json.dump({
             "metric": "ICP",
             "score": score,
+            "score_unweighted": score_unweighted,
             "microservice_scores": ms_scores,
             "coverage": partition.coverage()
         }, f, indent=4)

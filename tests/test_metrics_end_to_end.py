@@ -66,6 +66,20 @@ def test_ned_embedflow_counts_services_outside_inclusive_bounds(tmp_path):
     assert ned["score"] == pytest.approx((5 + 20) / len(classes))
 
 
+def test_unweighted_icp_counts_each_call_edge_once(tmp_path):
+    ds, out = write_case(tmp_path, {"ms1": ["p.A", "p.B"], "ms2": ["p.C", "p.D"]})
+    dataset = json.loads((ds / "dataset.json").read_text())
+    dataset["edges"] = [{"src": "p.A", "dst": "p.B", "type": "CALL", "weight": 9.0},   # stays inside ms1
+                        {"src": "p.A", "dst": "p.C", "type": "CALL", "weight": 1.0},   # crosses
+                        {"src": "p.C", "dst": "p.D", "type": "CALL", "weight": 1.0}]   # stays inside ms2
+    (ds / "dataset.json").write_text(json.dumps(dataset))
+    proc = run(ds, out)
+    assert proc.returncode == 0, proc.stderr
+    icp = score(out, "icp")
+    assert icp["score"] == pytest.approx(1 / 11)
+    assert icp["score_unweighted"] == pytest.approx(1 / 3)
+
+
 def test_partial_partition_reports_unassigned_classes(tmp_path):
     ds, out = write_case(tmp_path, {"ms1": ["p.A"], "ms2": ["p.B", "org.ghost.Ghost"]})
     proc = run(ds, out)

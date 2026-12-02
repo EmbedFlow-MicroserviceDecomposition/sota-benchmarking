@@ -43,7 +43,7 @@ PINNED_ARGS = {"microminer": "--embedder codebert --word2vec google-news --lemma
 METRICS = ["SM", "ICP", "IFN", "NED", "BCP", "CHM", "CHD"]
 HIGHER_IS_BETTER = {"SM": True, "ICP": False, "IFN": False, "NED": True, "BCP": False, "CHM": True, "CHD": True,
                     "SM_undirected": True, "IFN_cross_edge": False, "NED_relative": True, "NED_triplebound": False,
-                    "NED_EmbedFlow": False}
+                    "NED_EmbedFlow": False, "ICP_minus": False}
 
 
 @dataclass
