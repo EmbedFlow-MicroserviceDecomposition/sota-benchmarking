@@ -16,4 +16,4 @@ The RLDec Bear Board result is provisional. Four scored outputs were recovered a
 
 The CSV preserves benchmark statuses and leaves CDQ blank if any required metric is missing. It includes the five older FoSCI results, the provisional RLDec Bear Board result, and the single-service MAGNET Pharmacy result. The latter was excluded from the corpus comparison.
 
-Regenerate from the repository root with `python3 metrics/cdq.py`.
+Regenerate from the repository root with `uv run scripts/score_cdq.py`. See the [CDQ metric documentation](../metrics/cdq/README.md) for per-run scoring.

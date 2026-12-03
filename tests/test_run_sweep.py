@@ -71,6 +71,8 @@ def test_mean_and_std_are_taken_over_all_runs(cell, monkeypatch):
     assert summary["metrics"]["SM"]["mean"] == pytest.approx(statistics.mean(sms))
     assert summary["metrics"]["SM"]["std"] == pytest.approx(statistics.stdev(sms))
     assert summary["metrics"]["SM"]["n"] == 4
+    cdqs = [json.loads((out / f"run_{i}" / "cdq_score.json").read_text())["score"] for i in range(1, 5)]
+    assert summary["metrics"]["CDQ"]["mean"] == pytest.approx(statistics.mean(cdqs))
     assert json.loads((out / "metrics_mean.json").read_text()) == summary
 
 

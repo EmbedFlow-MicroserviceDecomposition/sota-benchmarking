@@ -1,9 +1,14 @@
 import csv
+import subprocess
+import sys
 from math import expm1
+from pathlib import Path
 
 import pytest
 
-from cdq import calculate_cdq, score_benchmark
+from cdq.metric import calculate_cdq
+
+BENCHMARK_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "score_cdq.py"
 
 
 def test_calibrated_model_uses_log_ifn_and_the_fitted_baseline():
@@ -20,7 +25,8 @@ def test_benchmark_uses_embedflow_ned_and_unweighted_icp_and_keeps_missing_score
         "tool,cobol,n/a,,,,,,\n"
     )
     output = tmp_path / "cdq.csv"
-    score_benchmark(source, output)
+    subprocess.run([sys.executable, str(BENCHMARK_SCRIPT), "--input", str(source), "--output", str(output)],
+                   check=True)
 
     with output.open(newline="") as handle:
         scores = list(csv.DictReader(handle))

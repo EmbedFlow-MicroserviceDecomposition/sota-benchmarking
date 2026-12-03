@@ -36,8 +36,9 @@ FIELDS = {
     "bcp": {"score": "BCP"},
     "chm": {"score": "CHM"},
     "chd": {"score": "CHD"},
+    "cdq": {"score": "CDQ"},
 }
-MAIN = {"SM", "ICP", "IFN", "NED", "BCP", "CHM", "CHD"}
+MAIN = {"SM", "ICP", "IFN", "NED", "BCP", "CHM", "CHD", "CDQ"}
 
 
 def stats(values):

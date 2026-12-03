@@ -1,29 +1,23 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
+
 """Score the benchmark's tool–dataset rows with the four-metric CDQ model."""
 
 import argparse
 import csv
-import math
+import sys
 from pathlib import Path
 
 
-RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "metrics"))
+from cdq.metric import calculate_cdq  # noqa: E402
+
+RESULTS_DIR = ROOT / "results"
 METRIC_COLUMNS = ("IFN", "ICP_minus", "NED_EmbedFlow", "CHM")
 INPUT_COLUMNS = ("tool", "dataset", "status", *METRIC_COLUMNS)
-
-
-def calculate_cdq(ifn: float, icp_minus: float, ned_embedflow: float, chm: float) -> float:
-    """Apply the calibrated IFN, ICP−, NED, and CHM model from metric-analysis."""
-    if ifn < 0 or not all(map(math.isfinite, (ifn, icp_minus, ned_embedflow, chm))):
-        raise ValueError("CDQ requires finite metric values and nonnegative IFN")
-
-    # Full-cohort bounded_affine coefficients from cdq_dimensionality/subsets.csv.
-    return (
-        0.07740361
-        + 0.19737823 / (1 + math.log1p(ifn))
-        + 0.14342664 * min(1, max(0, 1 - icp_minus))
-        + 0.25215175 * min(1, max(0, 1 - ned_embedflow))
-        + 0.26882510 * min(1, max(0, chm))
-    )
 
 
 def score_benchmark(input_path: Path, output_path: Path) -> None:

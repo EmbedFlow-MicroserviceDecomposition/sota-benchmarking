@@ -15,6 +15,7 @@ from icp.metric import evaluate_icp
 from ifn.metric import evaluate_ifn
 from ned.metric import evaluate_ned
 from bcp.metric import evaluate_bcp
+from cdq.metric import write_cdq_score
 
 class MetricsIncomplete(Exception):
     """At least one metric raised; the scores that could be computed were still written."""
@@ -22,14 +23,14 @@ class MetricsIncomplete(Exception):
 
 def compute_all_metrics(dataset_path, output_path, ned_lo=5, ned_hi=20, eps=0.5):
     """
-    Computes all microservice evaluation metrics (CHM, CHD, SM, ICP, IFN, NED, BCP)
+    Computes all microservice evaluation metrics (CHM, CHD, SM, ICP, IFN, NED, BCP, CDQ)
     for a given dataset and tool output directory.
     """
     results = {}
     errors = {}
 
     # fail loudly on an error/unreadable output.json instead of scoring it
-    load_partition(output_path, load_dataset(dataset_path))
+    partition = load_partition(output_path, load_dataset(dataset_path))
 
     print("=== Computing All Evaluation Metrics ===")
 
@@ -74,6 +75,24 @@ def compute_all_metrics(dataset_path, output_path, ned_lo=5, ned_hi=20, eps=0.5)
     except Exception as e:
         errors["BCP"] = str(e)
         print(f"Error computing BCP: {e}")
+
+    if {"IFN", "ICP", "NED", "CHM"} <= results.keys():
+        try:
+            with open(os.path.join(output_path, "icp_score.json"), encoding="utf-8") as f:
+                icp_minus = json.load(f)["score_unweighted"]
+            with open(os.path.join(output_path, "ned_score.json"), encoding="utf-8") as f:
+                ned_embedflow = json.load(f)["score_embedflow"]
+            results["CDQ"] = write_cdq_score(
+                output_path,
+                partition.coverage(),
+                ifn=results["IFN"],
+                icp_minus=icp_minus,
+                ned_embedflow=ned_embedflow,
+                chm=results["CHM"],
+            )
+        except (OSError, ValueError, KeyError) as e:
+            errors["CDQ"] = str(e)
+            print(f"Error computing CDQ: {e}")
 
     summary_file = os.path.join(output_path, "metrics_summary.json")
     with open(summary_file, "w", encoding="utf-8") as f:
