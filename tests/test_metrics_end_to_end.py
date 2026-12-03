@@ -39,8 +39,17 @@ def score(out, name):
 
 def test_single_cluster_scores_every_metric_without_crashing(tmp_path):
     ds, out = write_case(tmp_path, {"ms1": ["p.A", "p.B", "p.C", "p.D"]})
+    standalone = subprocess.run(
+        [sys.executable, str(COMPUTE_ALL.parent / "cdq" / "metric.py"),
+         "--dataset-path", str(ds), "--output-path", str(out)],
+        capture_output=True, text=True,
+    )
+    assert standalone.returncode == 0, standalone.stderr
+    standalone_cdq = score(out, "cdq")
     proc = run(ds, out)
     assert proc.returncode == 0, proc.stderr
+    assert score(out, "cdq") == standalone_cdq
+    assert json.loads((out / "metrics_summary.json").read_text())["CDQ"] == standalone_cdq["score"]
     assert "Error computing" not in proc.stdout
     assert score(out, "icp")["score"] == 0.0
     for name in ("sm", "icp", "ifn", "ned", "bcp", "chm", "chd"):
@@ -143,5 +152,5 @@ def test_a_metric_that_raises_fails_compute_all_but_the_other_scores_are_still_w
     with pytest.raises(compute_all.MetricsIncomplete, match="CHM: chm exploded"):
         compute_all.compute_all_metrics(str(ds), str(out))
     summary = json.loads((out / "metrics_summary.json").read_text())
-    assert "SM" in summary and "CHM" not in summary
+    assert "SM" in summary and "CHM" not in summary and "CDQ" not in summary
     assert (out / "sm_score.json").exists()

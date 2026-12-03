@@ -13,6 +13,7 @@ This directory contains the implementations of the quantitative evaluation metri
 | **IFN** | Interface Number | Average number of distinct exposed entry points per microservice. | `>= 0.0` (Lower is better) |
 | **NED** | Non-Extreme Distribution | Proportion of assigned classes in services of non-extreme size (`[5, 20]` classes by default). | `[0.0, 1.0]` (Higher is better) |
 | **BCP** | Business Context Purity | Mean entropy of business use-case labels across classes in each microservice. | `>= 0.0` (Lower is better) |
+| **CDQ** | Composite Decomposition Quality | Calibrated score combining IFN, unweighted ICP, NED EmbedFlow, and CHM. See [CDQ](cdq/README.md). | `[0.0, 1.0]` (Higher is better) |
 
 ---
 
