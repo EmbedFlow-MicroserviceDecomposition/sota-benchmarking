@@ -56,8 +56,8 @@ A tool may emit class FQNs or method ids in `microservices`. `metrics/partition.
 class by majority vote, classes explode to all their methods. Ids that match nothing in `dataset.json` are counted, never guessed,
 and every `*_score.json` carries a `coverage` block (`classes`, `assigned`, `unassigned`, `unmatched_ids`, `conflicts`).
 
-MonoEmbed emits class FQNs, so NED counts classes. Its tool-owned prepared `dataset.json` additionally contains `classes` (type FQNs),
-`class_sources` (FQN-to-source-text strings), and `monoembed` provenance. See
+MonoEmbed emits class FQNs. Benchmark scoring uses the common `datasets/<name>/dataset.json`
+and shared metric runner. MonoEmbed prepares its class sources and provenance in its own cache for inference. See
 [MonoEmbed](tools/monoembed/README.md) and
 [dataset scopes and preparation](tools/monoembed/README.md#supported-datasets-and-source-scope).
 
@@ -301,7 +301,7 @@ any cell whose every run failed for a real reason such as a missing input or Doc
 single-run cells (Triplet-Guided CHGNN, MAGNET, Mono2Micro) if they have outputs. `N/A` marks a cell that does not apply to a tool,
 `FAIL` a cell where every run failed. The paper profile uses: CHGNN 10 runs, CoGCN 5, AE-K 3, VAE-C 3 (5 on bear-board, pharmacy,
 autocare), FoSCI 5 (1 on Roller), CARGO 1 invocation (its 30-entry K x seed grid runs inside), MicroMiner 10, Code2Vec 1, HyDec 1 (deterministic
-tools).
+tools). On a CUDA host, select `--tools monoembed` to run and score one MonoEmbed partition per dataset.
 
 ## Tests
 

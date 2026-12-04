@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import benchmark  # noqa: E402
 import run_sweep  # noqa: E402
 
 CLASSES = [f"p.C{i}" for i in range(6)]
@@ -109,3 +110,41 @@ def test_variant_scores_and_coverage_are_aggregated(cell, monkeypatch):
     summary = sweep(cell, 2, monkeypatch)
     assert {"SM_undirected", "IFN_cross_edge", "NED_relative", "NED_triplebound", "NED_EmbedFlow"} <= set(summary["variants"])
     assert summary["coverage"]["classes"] == 6 and summary["coverage"]["assigned_mean"] == 6
+
+
+def test_monoembed_benchmark_scores_with_common_dataset(tmp_path):
+    common = tmp_path / "datasets" / "demo"
+    common.mkdir(parents=True)
+    (common / "dataset.py").touch()
+    (common / "dataset.json").write_text(json.dumps(DATASET))
+    tool_dir = tmp_path / "tools" / "monoembed"
+    prepared = tool_dir / ".cache" / "datasets" / "demo"
+    prepared.mkdir(parents=True)
+    (prepared / "dataset.json").write_text(json.dumps({**DATASET, "edges": []}))
+    (tool_dir / "tool.py").write_text(textwrap.dedent("""
+        import argparse
+        import json
+        from pathlib import Path
+
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--dataset-path", type=Path)
+        parser.add_argument("--output-path", type=Path)
+        args = parser.parse_args()
+        prepared = Path(".cache/datasets") / args.dataset_path.name / "dataset.json"
+        classes = json.loads(prepared.read_text())["classes"]
+        args.output_path.mkdir()
+        partition = {"tool": "MonoEmbed", "microservices": {"a": classes[:3], "b": classes[3:]}}
+        (args.output_path / "output.json").write_text(json.dumps(partition))
+    """))
+
+    def run_cpu_fixture(tool_dir, dataset_dir, out_dir, runs, extra_args):
+        return run_sweep.sweep(tool_dir, dataset_dir, out_dir, runs,
+                               tool_cmd=[sys.executable, "tool.py"], extra_args=extra_args)
+
+    assert benchmark.main(["run", "--tools", "monoembed", "--datasets", "demo"],
+                          root=str(tmp_path), sweep_fn=run_cpu_fixture) == 0
+    summary = json.loads((tool_dir / "outputs" / "demo" / "metrics_mean.json").read_text())
+    assert summary["runs_ok"] == 1
+    assert set(summary["metrics"]) == run_sweep.MAIN
+    assert summary["metrics"]["ICP"]["mean"] == pytest.approx(2 / 6)
+    assert summary["coverage"]["assigned_mean"] == len(CLASSES)

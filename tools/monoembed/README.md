@@ -43,7 +43,8 @@ first. Existing common metadata is left unchanged. The tool then builds its
 bundled Spoon extractor as needed and writes the enriched `dataset.json` under
 its ignored cache. This snapshot contains source text, method/edge information,
 use-case mappings, and MonoEmbed provenance. Paths are resolved from the common
-metadata. Preparation rejects output directories inside `datasets/`.
+metadata. Preparation rejects output directories inside `datasets/`. For benchmark
+metrics, use the common dataset with the saved class partition.
 
 ### Supported datasets and source scope
 
@@ -137,22 +138,26 @@ dependency stack requires it and isolated `uv` environments may not include it.
 After a failed attempt, use a fresh output directory such as `run_02`; the verified
 adapter cache is reused.
 
-After a successful tool exit, score the same directory:
+On a GPU server, the shared benchmark command runs and scores MonoEmbed:
+
+```bash
+uv run scripts/benchmark.py run --tools monoembed --datasets pharmacy
+```
+
+To score or rescore a saved partition, point the shared metric runner at the
+common dataset and the directory containing its `output.json`:
 
 ```bash
 uv run metrics/compute_all.py \
-  --dataset-path tools/monoembed/.cache/datasets/pharmacy \
+  --dataset-path datasets/pharmacy \
   --output-path tools/monoembed/outputs/pharmacy/run_01
 ```
 
-Check for all seven `*_score.json` files and for `Error computing` messages: the
-existing metrics runner catches individual errors and can exit zero with missing
-scores. Never score a failed tool run; its `output.json` contains an `error` rather
-than a partition. BCP requires meaningful class-to-use-case mappings in
-`usecases.json` or `dataset.json`; an empty mapping produces a zero that does not
-establish business-context purity. Existing static call extraction is approximate.
-NED uses this repository's higher-is-better definition, unlike the complement
-described by the old Pharmacy notebook.
+The runner applies the common formulas for CHM, CHD, SM, ICP, IFN, NED, BCP,
+CDQ, and their reported variants. The score files include coverage in the common
+dataset. Inference scopes can differ from the common dataset, so check
+`unmatched_ids` and `unassigned` when interpreting a score. BCP uses the common
+use-case mappings and gives a service with no mapped labels a zero.
 
 ### Run the original dataset cohort sequentially on the server
 
@@ -168,16 +173,14 @@ for dataset_name in acme-air apache-roller autocare bear-board \
     --dataset-path "datasets/$dataset_name" \
     --output-path "tools/monoembed/outputs/$dataset_name/$run_id" || break
   uv run metrics/compute_all.py \
-    --dataset-path "tools/monoembed/.cache/datasets/$dataset_name" \
+    --dataset-path "datasets/$dataset_name" \
     --output-path "tools/monoembed/outputs/$dataset_name/$run_id" || break
 done
 ```
 
-Use the same prepared snapshot for the model and metrics so both consume the
-same class universe and graph. Preparation downloads parser/build dependencies only. Model files are loaded on
-the GPU server and reused from the existing caches across datasets. Check all
-seven metric files for every completed run; the metrics runner's caught-error
-behavior described above also applies to this loop.
+The tool reads its prepared snapshot for inference. The scorer reads the common
+dataset for methods, edges, and use cases. Model files are loaded on the GPU
+server and reused from the existing caches across datasets.
 
 ## Protocol and artifacts
 

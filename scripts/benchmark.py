@@ -30,11 +30,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_sweep  # noqa: E402
 
-TOOLS = ["chgnn", "cogcn", "ae-k", "vae-c", "fosci", "cargo", "microminer", "code2vec", "hydec"]            # the tools `run` drives
-REPORT_TOOLS = TOOLS + ["triplet-guided-chgnn", "magnet", "mono2micro"]   # `report` also reads these when they have outputs
+TOOLS = ["chgnn", "cogcn", "ae-k", "vae-c", "fosci", "cargo", "microminer", "code2vec", "hydec"]
+OPT_IN_TOOLS = ["monoembed"]  # Requires a CUDA GPU.
+REPORT_TOOLS = TOOLS + OPT_IN_TOOLS + ["triplet-guided-chgnn", "magnet", "mono2micro"]
 # run counts of the migration sweep (fyp-benchmarking's protocol): unseeded tools are averaged, CARGO runs its own 30-entry grid
 RUNS = {"chgnn": 10, "cogcn": 5, "ae-k": 3, "vae-c": 3, "fosci": 5, "cargo": 1,
-        "microminer": 10, "code2vec": 1, "hydec": 1}
+        "microminer": 10, "code2vec": 1, "hydec": 1, "monoembed": 1}
 RUNS_OVERRIDE = {("vae-c", "bear-board"): 5, ("vae-c", "pharmacy"): 5, ("vae-c", "autocare"): 5,   # the thesis averages 5 attempts
                  ("fosci", "apache-roller"): 1}                                                    # ~1-2 h per run
 QUICK_ARGS = {"cargo": "--k 7 --seeds 42"}                                # one CARGO grid entry instead of K x seed = 30
@@ -79,9 +80,10 @@ def cell_dir(root, tool, dataset):
 
 
 def make_plan(root, tools, datasets, profile, force):
+    runnable_tools = TOOLS + OPT_IN_TOOLS
     for tool in tools:
-        if tool not in TOOLS:
-            raise ValueError(f"unknown tool '{tool}' (choose from {', '.join(TOOLS)})")
+        if tool not in runnable_tools:
+            raise ValueError(f"unknown tool '{tool}' (choose from {', '.join(runnable_tools)})")
     known = list_datasets(root)
     for ds in datasets:
         if ds not in known:
@@ -297,7 +299,8 @@ def main(argv=None, root=ROOT, sweep_fn=None, build_fn=None):
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="run the missing tool x dataset cells")
-    run.add_argument("--tools", help=f"comma-separated, default all of: {', '.join(TOOLS)}")
+    run.add_argument("--tools", help=f"comma-separated, default: {', '.join(TOOLS)}. "
+                                    f"Opt in to: {', '.join(OPT_IN_TOOLS)}.")
     run.add_argument("--datasets", help="comma-separated, default every dataset directory")
     run.add_argument("--profile", choices=["paper", "quick"], default="paper",
                      help="paper: the migration sweep's run counts; quick: one run per cell (one CARGO grid entry)")

@@ -81,6 +81,7 @@ def score_unit(dataset_dir, unit):
 
 
 def sweep(tool_dir, dataset_dir, out_dir, runs, tool_cmd=None, extra_args=()):
+    """Score each partition against the common dataset, even if the tool prepares its own inputs."""
     tool_dir, dataset_dir, out_dir = (os.path.abspath(p) for p in (tool_dir, dataset_dir, out_dir))
     tool_cmd = tool_cmd or ["uv", "run", "tool.py"]
     os.makedirs(out_dir, exist_ok=True)

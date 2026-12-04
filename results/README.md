@@ -10,6 +10,8 @@ CHD, IFN, and `ICP_minus` use the scoring rules in [PR #8](https://github.com/Em
 
 The RLDec Bear Board result is provisional. Four scored outputs were recovered and the current sweep lists zero successful runs.
 
+The saved MonoEmbed Pharmacy and Spring Blog rows were scored against MonoEmbed's prepared snapshots. The current [MonoEmbed benchmark workflow](../tools/monoembed/README.md) scores partitions against the common dataset. The published rows and their derived CDQ scores are historical pending rescoring of the original partitions.
+
 ## Four-metric CDQ
 
 [Download the CDQ scores](cdq.csv). Each row applies the calibrated IFN, ICP−, NED EmbedFlow, and CHM formula to the corresponding metric means in `benchmark.csv`. It uses the fitted intercept and coefficients from metric-analysis. [Model rationale](https://github.com/EmbedFlow-MicroserviceDecomposition/metric-analysis/blob/81275e8918fd5193f0d327f5947ccaf6ad05a61c/benchmarks/cdq_dimensionality/REPORT.md#formulas-to-use) · [Fitted coefficients](https://github.com/EmbedFlow-MicroserviceDecomposition/metric-analysis/blob/81275e8918fd5193f0d327f5947ccaf6ad05a61c/benchmarks/cdq_dimensionality/subsets.csv)
